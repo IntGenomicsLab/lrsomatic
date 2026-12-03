@@ -170,6 +170,87 @@ nextflow_workflow {
         }
     }
 
+    test("-stub - a failed reconstruction is logged and the workflow still completes") {
+
+        options "-stub"
+
+        when {
+            params {
+                coral_run_cycle = false
+                coral_plot = true
+                skip_ampliconclassifier = false
+            }
+            workflow {
+                """
+                // stub_fail_reconstruct makes the CORAL_RECONSTRUCT stub exit 1, which errorStrategy ignores.
+                // A single sample, so CORAL_RECONSTRUCT emits nothing at all: the case that broke the remainder join.
+                input[0] = channel.of([ [ id:'sample1', stub_fail_reconstruct:true ], file('sample1.bam'), file('sample1.bam.bai') ])
+                input[1] = channel.of([ [ id:'sample1', stub_fail_reconstruct:true ], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures/sample1.cnvs.txt", checkIfExists: true) ])
+                input[2] = channel.value([ [:], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures/chr.fai", checkIfExists: true) ])
+                input[3] = channel.value([ [:], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures") ])
+                input[4] = 't2t'
+                input[5] = 'CHM13'
+                """
+            }
+        }
+
+        then {
+            def names = workflow.trace.tasks().collect { it.name.split(' ')[0] }
+
+            assertAll(
+                { assert workflow.success },
+                { assert names.contains('ECDNA:CORAL_RECONSTRUCT') },
+                { assert workflow.trace.failed().size() == 1 },
+                { assert workflow.stdout.any { line -> line.contains('CoRAL reconstruct failed for sample1') } },
+                { assert !names.contains('ECDNA:CORAL_PLOT') },
+                { assert !names.contains('ECDNA:AMPLICONCLASSIFIER') },
+                { assert workflow.out.reconstruction.size() == 0 },
+                { assert workflow.out.classification.size() == 0 },
+                { assert workflow.out.summary.size() == 0 },
+                { assert workflow.out.seeds.size() == 1 }
+            )
+        }
+    }
+
+    test("-stub - coral_run_cycle: a failed cycle_all is logged and the workflow still completes") {
+
+        options "-stub"
+
+        when {
+            params {
+                coral_run_cycle = true
+                coral_plot = true
+                skip_ampliconclassifier = false
+            }
+            workflow {
+                """
+                // stub_fail_cycle makes the CORAL_CYCLE stub exit 1 after a successful reconstruction
+                input[0] = channel.of([ [ id:'sample1', stub_fail_cycle:true ], file('sample1.bam'), file('sample1.bam.bai') ])
+                input[1] = channel.of([ [ id:'sample1', stub_fail_cycle:true ], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures/sample1.cnvs.txt", checkIfExists: true) ])
+                input[2] = channel.value([ [:], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures/chr.fai", checkIfExists: true) ])
+                input[3] = channel.value([ [:], file("\${projectDir}/modules/local/ascattocoralbed/tests/fixtures") ])
+                input[4] = 't2t'
+                input[5] = 'CHM13'
+                """
+            }
+        }
+
+        then {
+            def names = workflow.trace.tasks().collect { it.name.split(' ')[0] }
+
+            assertAll(
+                { assert workflow.success },
+                { assert names.contains('ECDNA:CORAL_CYCLE') },
+                { assert workflow.trace.failed().size() == 1 },
+                { assert workflow.stdout.any { line -> line.contains('CoRAL cycle_all failed for sample1') } },
+                { assert !names.contains('ECDNA:AMPLICONCLASSIFIER') },
+                // The reconstruction itself is still emitted
+                { assert workflow.out.reconstruction.size() == 1 },
+                { assert workflow.out.classification.size() == 0 }
+            )
+        }
+    }
+
     test("-stub - no data repo reconstructs without classifying") {
 
         options "-stub"

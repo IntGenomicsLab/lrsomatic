@@ -84,12 +84,13 @@ workflow ECDNA {
         coral_reconstruct_input
     )
 
-    // errorStrategy 'ignore' drops a failed sample silently, so name it here
+    // errorStrategy 'ignore' drops a failed sample silently, so name it here.
+    // Join on [meta, seeds], not a bare [meta]: when the right channel never emits, a
+    // one-element left item comes out of remainder as the bare meta, with no null to match.
     branched_seeds.seeded
-        .map { meta, _seeds -> [meta] }
         .join(CORAL_RECONSTRUCT.out.reconstruction, remainder: true)
-        .filter { _meta, dir -> dir == null }
-        .subscribe { meta, _dir -> log.warn("CoRAL reconstruct failed for ${meta.id}: no ecDNA results for this sample.") }
+        .filter { _meta, _seeds, dir -> dir == null }
+        .subscribe { meta, _seeds, _dir -> log.warn("CoRAL reconstruct failed for ${meta.id}: no ecDNA results for this sample.") }
 
     //
     // MODULE: CORAL_CYCLE (label: process_low) -- opt-in cycle re-extraction
@@ -101,11 +102,11 @@ workflow ECDNA {
             CORAL_RECONSTRUCT.out.reconstruction
         )
 
+        // [meta, dir] on the left for the same reason as above
         CORAL_RECONSTRUCT.out.reconstruction
-            .map { meta, _dir -> [meta] }
             .join(CORAL_CYCLE.out.reconstruction, remainder: true)
-            .filter { _meta, dir -> dir == null }
-            .subscribe { meta, _dir -> log.warn("CoRAL cycle_all failed for ${meta.id}: it will not be classified.") }
+            .filter { _meta, _reconstruction, cycles -> cycles == null }
+            .subscribe { meta, _reconstruction, _cycles -> log.warn("CoRAL cycle_all failed for ${meta.id}: it will not be classified.") }
         ch_for_classifier = CORAL_CYCLE.out.reconstruction
     }
     else {

@@ -38,7 +38,10 @@ process CORAL_CYCLE {
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // meta.stub_fail_cycle, set only by the ECDNA test, fails the task like a CoRAL error
+    def fail_cmd = meta.stub_fail_cycle ? "exit 1" : ""
     """
+    ${fail_cmd}
     mkdir -p cycles
     touch cycles/${prefix}_amplicon1_cycles.txt
     touch cycles/${prefix}_amplicon1_graph.txt

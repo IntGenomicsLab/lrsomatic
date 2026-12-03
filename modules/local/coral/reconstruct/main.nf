@@ -42,7 +42,10 @@ process CORAL_RECONSTRUCT {
 
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
+    // meta.stub_fail_reconstruct, set only by the ECDNA test, fails the task like a CoRAL error
+    def fail_cmd = meta.stub_fail_reconstruct ? "exit 1" : ""
     """
+    ${fail_cmd}
     mkdir -p reconstruct
     touch reconstruct/${prefix}_amplicon1_graph.txt
     touch reconstruct/${prefix}_amplicon1_cycles.txt
