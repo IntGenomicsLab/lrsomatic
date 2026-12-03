@@ -3,6 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.2.1dev
+
+### `Fixed`
+
+- A failed `CORAL_RECONSTRUCT` or `CORAL_CYCLE`, which `errorStrategy` ignores, no longer aborts the run. The joins that name the failed sample in the log used a one-element `[meta]` on the left, which `join(remainder: true)` emits as the bare meta when the process emitted nothing at all (e.g. a single sample), and the two-argument `filter` then threw `MissingMethodException`. Both joins now keep the full `[meta, file]` item on the left. Two new `ECDNA` stub tests fail reconstruction and cycle extraction on a single sample (@robert-a-forsyth).
+- `CORAL_RECONSTRUCT` and `CORAL_CYCLE` rerun CoRAL in place, up to three times, when Pyomo's `scip --version` check exceeds its fixed 2 s timeout (`TimeoutExpired`, seen on a busy node more than half an hour into a reconstruction). CoRAL reloads its chimeric-alignment pickle on a rerun, so only graph building and the solve are repeated; any other CoRAL error still fails at once (@robert-a-forsyth).
+
 ## v1.2.0 - [2026-11-27]
 
 ### Breaking changes
