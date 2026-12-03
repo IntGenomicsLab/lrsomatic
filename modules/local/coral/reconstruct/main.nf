@@ -26,15 +26,32 @@ process CORAL_RECONSTRUCT {
     def prefix = task.ext.prefix ?: "${meta.id}"
     // CoRAL derives its output directory by splitting --output-prefix on '/', and
     // AmpliconClassifier pairs graph/cycles/summary by prefix within one directory.
+    //
+    // Pyomo checks the solver with `scip --version` under a fixed 2 s timeout the first time
+    // CoRAL solves, which on a busy node can be the first exec of scip from the image; the
+    // TimeoutExpired then kills a run that is already hours in. CoRAL reloads its chimeric
+    // alignment pickle when rerun in place, so retrying repeats only the graph and the solve.
+    // Any other error fails at once. stderr goes through a file so it can be checked.
     """
     mkdir -p reconstruct
 
-    coral reconstruct \\
-        --lr-bam ${bam} \\
-        --cnv-seed ${seeds} \\
-        --cn-seg ${cn_seg} \\
-        --output-prefix reconstruct/${prefix} \\
-        ${args}
+    for attempt in 1 2 3; do
+        status=0
+        coral reconstruct \\
+            --lr-bam ${bam} \\
+            --cnv-seed ${seeds} \\
+            --cn-seg ${cn_seg} \\
+            --output-prefix reconstruct/${prefix} \\
+            ${args} \\
+            2>| coral_reconstruct.err || status=\$?
+        cat coral_reconstruct.err >&2
+        if [ \$status -eq 0 ] || ! grep -q 'TimeoutExpired: Command' coral_reconstruct.err || ! grep -q -- '--version' coral_reconstruct.err; then
+            break
+        fi
+        echo "CoRAL: the solver version check timed out (attempt \$attempt of 3); retrying" >&2
+        scip --version > /dev/null 2>&1 || true
+    done
+    [ \$status -eq 0 ] || exit \$status
 
     # Pyomo's solver model dumps; nothing downstream reads them
     rm -rf reconstruct/models

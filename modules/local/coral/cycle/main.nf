@@ -23,14 +23,26 @@ process CORAL_CYCLE {
     def prefix = task.ext.prefix ?: "${meta.id}"
     // Graphs are copied beside the new cycles so AmpliconClassifier finds a matching
     // graph/cycles/summary set in one directory; cycle_all writes its own summary.
+    // Retried in place when Pyomo's 2 s `scip --version` check times out, as in CORAL_RECONSTRUCT.
     """
     mkdir -p cycles
     cp ${reconstruction}/*_graph.txt cycles/ 2>/dev/null || true
 
-    coral cycle_all \\
-        --bp-dir ${reconstruction} \\
-        --output-prefix cycles/${prefix} \\
-        ${args}
+    for attempt in 1 2 3; do
+        status=0
+        coral cycle_all \\
+            --bp-dir ${reconstruction} \\
+            --output-prefix cycles/${prefix} \\
+            ${args} \\
+            2>| coral_cycle.err || status=\$?
+        cat coral_cycle.err >&2
+        if [ \$status -eq 0 ] || ! grep -q 'TimeoutExpired: Command' coral_cycle.err || ! grep -q -- '--version' coral_cycle.err; then
+            break
+        fi
+        echo "CoRAL: the solver version check timed out (attempt \$attempt of 3); retrying" >&2
+        scip --version > /dev/null 2>&1 || true
+    done
+    [ \$status -eq 0 ] || exit \$status
 
     # Pyomo's solver model dumps; nothing downstream reads them
     rm -rf cycles/models
