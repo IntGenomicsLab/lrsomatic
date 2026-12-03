@@ -201,7 +201,8 @@ nextflow_workflow {
                 { assert workflow.success },
                 { assert names.contains('ECDNA:CORAL_RECONSTRUCT') },
                 { assert workflow.trace.failed().size() == 1 },
-                { assert workflow.stdout.any { line -> line.contains('CoRAL reconstruct failed for sample1') } },
+                // The console can drop a warning logged as the run shuts down, so read nextflow.log
+                { assert path("${metaDir}/nextflow.log").text.contains('CoRAL reconstruct failed for sample1') },
                 { assert !names.contains('ECDNA:CORAL_PLOT') },
                 { assert !names.contains('ECDNA:AMPLICONCLASSIFIER') },
                 { assert workflow.out.reconstruction.size() == 0 },
@@ -242,7 +243,7 @@ nextflow_workflow {
                 { assert workflow.success },
                 { assert names.contains('ECDNA:CORAL_CYCLE') },
                 { assert workflow.trace.failed().size() == 1 },
-                { assert workflow.stdout.any { line -> line.contains('CoRAL cycle_all failed for sample1') } },
+                { assert path("${metaDir}/nextflow.log").text.contains('CoRAL cycle_all failed for sample1') },
                 { assert !names.contains('ECDNA:AMPLICONCLASSIFIER') },
                 // The reconstruction itself is still emitted
                 { assert workflow.out.reconstruction.size() == 1 },
