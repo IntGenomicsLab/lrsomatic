@@ -736,7 +736,10 @@ germline variants, so treat a report with read views like the alignments themsel
 `render_report.R` options (`--pileup none|key|slim`, `--pileup-window`, `--pileup-max-variants`,
 `--pileup-max-mb`, `--pileup-mods`, `--sv-views`, `--sv-view-window`, `--sv-view-max-mb`, ...), set
 through `ext.args` of `LRSOMATICREPORT` in a custom config; see the
-[report's README](https://github.com/ljwharbers/lrsomatic_report#read-views).
+[report's README](https://github.com/ljwharbers/lrsomatic_report#read-views). A custom `ext.args`
+replaces the pipeline's own, which carries the `--gene-panel` arguments built from
+`--report_gene_panel`, so add those back yourself (`--gene-panel <name>` per builtin panel,
+`--gene-panel gene_panels/<file>` per panel file) if you use both.
 
 #### WAKHAN Options
 
