@@ -355,7 +355,7 @@ nextflow_process {
 
     }
 
-    // Read views render for real in the image: a tumour and a normal BAM on a toy chr17 (tests/reads/README.md)
+    // Read views render for real in the image: a reference-less tumour CRAM and a normal BAM on a toy chr17 (tests/reads/README.md)
     test("read views - real render") {
 
         when {
@@ -366,7 +366,7 @@ nextflow_process {
                     [ id:'test', paired_data: true, sex: 'male' ],
                     file("\${reads}/test_reads_SOMATIC_VEP.vcf.gz", checkIfExists: true),
                     [], [], [], [], [], [], [], [],
-                    [ file("\${reads}/test_tumor.bam", checkIfExists: true), file("\${reads}/test_tumor.bam.bai", checkIfExists: true) ],
+                    [ file("\${reads}/test_tumor.cram", checkIfExists: true), file("\${reads}/test_tumor.cram.crai", checkIfExists: true) ],
                     [ file("\${reads}/test_normal.bam", checkIfExists: true), file("\${reads}/test_normal.bam.bai", checkIfExists: true) ]
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
