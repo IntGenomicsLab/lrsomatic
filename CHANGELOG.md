@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- [#PRNUM](https://github.com/IntGenomicsLab/lrsomatic/pull/PRNUM) - **Read views in the report**: `LRSOMATICREPORT` now stages the haplotagged tumour and normal alignments SEVERUS reads, with the reference FASTA and its index, and passes them as `--tumour-bam`, `--normal-bam` and `--fasta`, so each report embeds a pileup of the reads behind every small variant of the default table and a JBrowse-style view of the reads at each SV's breakpoints (capped at about 2 MB and 3 MB of embedded data). They embed read-level patient data (no read names or base qualities); `--skip_report_read_views` leaves them out. The stub report records the flags, and the stub pipeline test checks them per sample (@ljwharbers).
+
 ### `Changed`
+
+- [#PRNUM](https://github.com/IntGenomicsLab/lrsomatic/pull/PRNUM) - `LRSOMATICREPORT` runs [lrsomatic_report 2.4.0](https://github.com/ljwharbers/lrsomatic_report/releases/tag/v2.4.0) (`ghcr.io/ljwharbers/lrsomatic-report:2.4.0` / `oras://ghcr.io/ljwharbers/lrsomatic-report-sif:2.4.0`). Changes since 2.3.0: read views of small variants and SVs (`--fasta`, `--tumour-bam`, `--normal-bam`, `--pileup*`, `--sv-view*`; see above), with haplotype/strand/allele colouring, a gene track, c./p. notation and per-read methylation ticks; gene role (oncogene/TSG) and MANE status columns in the small-variant, SV, CNA and HMF tables; the ReConPlot section collapsed by default; `--sex` and `--reference` validated up front; the CSQ parser no longer errors when the last declared fields are always empty; rsID-named small variants are classed by VEP instead of as indels (@ljwharbers).
 
 ### `Fixed`
 

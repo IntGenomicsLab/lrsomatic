@@ -1539,6 +1539,14 @@ workflow LRSOMATIC {
             .set { report_extra_ch }
         // report_extra_ch: [id, [[relpath, ...], [file, ...]]]  -- samples with no extra file are absent
 
+        // Alignments for the read views: the haplotagged BAMs SEVERUS read, [bam, index] per side ([] when off or tumour-only)
+        def report_reads_ch = params.skip_report_read_views
+            ? report_id_meta.map { id, _meta -> [id, [[], []]] }
+            : severus_input.map { meta, tumor_bam, tumor_bai, normal_bam, normal_bai, _phased_vcf, _phased_tbi ->
+                return [meta.id, [[tumor_bam, tumor_bai], normal_bam ? [normal_bam, normal_bai] : []]]
+            }
+        // report_reads_ch: [id, [[tumor_bam, tumor_bai], [normal_bam, normal_bai] | []]]
+
         report_id_meta
             .join(report_vep_ch,        remainder: true)
             .join(report_sv_vep_ch,     remainder: true)
@@ -1548,6 +1556,7 @@ workflow LRSOMATIC {
             .join(report_qc_tumor_ch,   remainder: true)
             .join(report_qc_normal_ch,  remainder: true)
             .join(report_extra_ch,      remainder: true)
+            .join(report_reads_ch,      remainder: true)
             // Index-based: a sample missing from severus_input comes out of remainder as a short, meta-less tuple
             .branch { row ->
                 reportable: row[1] != null
@@ -1562,15 +1571,16 @@ workflow LRSOMATIC {
                 log.warn "Sample '${id}' never reached SEVERUS (an upstream step was skipped or failed), so it gets no lrsomatic report."
             }
 
-        // row: [id, meta, vep, sv_vep, severus, somatic, ascat, qc_t, qc_n, extra], absent legs null or missing
+        // row: [id, meta, vep, sv_vep, severus, somatic, ascat, qc_t, qc_n, extra, reads], absent legs null or missing
         report_joined.reportable
             .map { row ->
                 def legs  = (2..8).collect { i -> i < row.size() && row[i] != null ? row[i] : [] }
                 def extra = row.size() > 9 && row[9] != null ? row[9] : [[], []]
-                return [row[1]] + legs + extra  // extra: [extra_relpaths, extra_files]
+                def reads = row.size() > 10 && row[10] != null ? row[10] : [[], []]
+                return [row[1]] + legs + extra + reads  // extra: [extra_relpaths, extra_files]; reads: [tumor, normal]
             }
             .set { report_input_ch }
-        // report_input_ch: [meta, vep, sv_vep, severus, somatic, ascat, qc_tumor, qc_normal, extra_relpaths, extra_files] -- [] for an absent leg
+        // report_input_ch: [meta, vep, sv_vep, severus, somatic, ascat, qc_tumor, qc_normal, extra_relpaths, extra_files, tumor_reads, normal_reads] -- [] for an absent leg
 
         // Only panel files are staged; builtin names reach the tool through ext.args (conf/modules.config)
         def report_gene_panel_files = reportGenePanelTokens(params.report_gene_panel)
@@ -1600,11 +1610,17 @@ workflow LRSOMATIC {
             report_hmf_files = channel.value(hmf_staged)
         }
 
+        // The reference the alignments were made against, for the read views (CRAM decoding included)
+        def report_reference = params.skip_report_read_views
+            ? channel.value([[], []])
+            : ch_fasta.join(ch_fai).map { _meta, fasta, fai -> [fasta, fai] }.first()
+
         LRSOMATICREPORT (
             report_input_ch,
             file("${projectDir}/assets/gene_lists", checkIfExists: true),
             report_gene_panel_files,
-            report_hmf_files
+            report_hmf_files,
+            report_reference
         )
     }
 

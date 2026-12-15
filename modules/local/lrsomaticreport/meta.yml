@@ -59,6 +59,14 @@ input:
           Every other output the report reads (SigProfiler, ShatterSeek, ecDNA, SAVANA, Padfoot,
           ReConPlot PNGs, Wakhan's ranked solutions and top-ranked BEDs), one file per `extra_relpaths` entry. Each stages
           in its own numbered directory, so files sharing a base name do not collide; `[]` when there are none
+    - tumor_reads:
+        type: file
+        description: Tumour alignment and its index (`[bam, bai]` or `[cram, crai]`) for the read views, passed as `--tumour-bam`; `[]` when off
+        pattern: "*.{bam,cram,bai,crai,csi}"
+    - normal_reads:
+        type: file
+        description: Normal alignment and its index for the read views, passed as `--normal-bam`; `[]` when off or tumour-only
+        pattern: "*.{bam,cram,bai,crai,csi}"
   - - gene_lists:
         type: directory
         description: Builtin gene panel TSVs from `assets/gene_lists` (`<name>.tsv` or a `<name>.hg38.tsv` / `<name>.t2t.tsv` pair), passed as `--gene-lists-dir` and replacing the container's set
@@ -85,6 +93,14 @@ input:
         type: file
         description: HMF `ActionableCodingPanel.38.bed(.gz)`, a region flag on small variants; optional (absent from bundle v3), `[]` when absent
         pattern: "*.bed{,.gz}"
+  - - fasta:
+        type: file
+        description: Reference FASTA the reads were aligned to, passed as `--fasta` (turns on the small-variant read views; decodes CRAM); `[]` when off
+        pattern: "*.{fa,fasta,fna}"
+    - fai:
+        type: file
+        description: FASTA index of `fasta`; `[]` when off
+        pattern: "*.fai"
 
 output:
   report:

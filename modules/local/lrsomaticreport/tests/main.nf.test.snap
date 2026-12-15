@@ -29,7 +29,7 @@
                     [
                         "LRSOMATICREPORT",
                         "lrsomatic_report",
-                        "2.3.0"
+                        "2.4.0"
                     ]
                 ],
                 "report": [
@@ -59,7 +59,7 @@
                     [
                         "LRSOMATICREPORT",
                         "lrsomatic_report",
-                        "2.3.0"
+                        "2.4.0"
                     ]
                 ]
             }
@@ -76,7 +76,7 @@
                 [
                     "LRSOMATICREPORT",
                     "lrsomatic_report",
-                    "2.3.0"
+                    "2.4.0"
                 ]
             ]
         ],
