@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Added`
 
 - [#278](https://github.com/IntGenomicsLab/lrsomatic/pull/278) - **Read views in the report**: `LRSOMATICREPORT` now stages the haplotagged tumour and normal alignments SEVERUS reads, with the reference FASTA and its index, and passes them as `--tumour-bam`, `--normal-bam` and `--fasta`, so each report embeds a pileup of the reads behind every small variant of the default table and a JBrowse-style view of the reads at each SV's breakpoints (capped at about 2 MB and 3 MB of embedded data). They embed read-level patient data (no read names or base qualities); `--skip_report_read_views` leaves them out. The stub report records the flags, and the stub pipeline test checks them per sample (@ljwharbers).
+- [#278](https://github.com/IntGenomicsLab/lrsomatic/pull/278) - `LRSOMATICREPORT` is now also given SAVANA's `variants/savana/<sample>_segmented_absolute_copy_number.tsv` and `<sample>_ranked_solutions.tsv`, for a coming report's SAVANA copy-number profile and ranked purity/ploidy solutions (2.4.0 ignores them). `TUMORONLY_SAVANA` and `PAIRED_SAVANA` gain a `ranked_solutions` emit (@ljwharbers).
 
 ### `Changed`
 

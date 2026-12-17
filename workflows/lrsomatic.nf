@@ -1160,6 +1160,7 @@ workflow LRSOMATIC {
     savana_somatic_vcf          = channel.empty()
     savana_cna                  = channel.empty()
     savana_fitted_purity_ploidy = channel.empty()
+    savana_ranked_solutions     = channel.empty()
     savana_allele_counts        = channel.empty()
     ch_savana_vep_vcf           = channel.empty()
 
@@ -1213,8 +1214,9 @@ workflow LRSOMATIC {
         // an SNP source, and cna/fitted_purity_ploidy absent when SAVANA finds no acceptable fit.
         TUMORONLY_SAVANA.out.cn_calls.mix(PAIRED_SAVANA.out.cn_calls).set { savana_cna }
         TUMORONLY_SAVANA.out.fitted_purity_ploidy.mix(PAIRED_SAVANA.out.fitted_purity_ploidy).set { savana_fitted_purity_ploidy }
+        TUMORONLY_SAVANA.out.ranked_solutions.mix(PAIRED_SAVANA.out.ranked_solutions).set { savana_ranked_solutions }
         TUMORONLY_SAVANA.out.allele_counts.mix(PAIRED_SAVANA.out.allele_counts).set { savana_allele_counts }
-        // savana_cna: [meta, segmented_absolute_copy_number.tsv]  savana_fitted_purity_ploidy: [meta, tsv]
+        // savana_cna: [meta, segmented_absolute_copy_number.tsv]  savana_fitted_purity_ploidy / savana_ranked_solutions: [meta, tsv]
         // savana_allele_counts: [meta, allele_counts_hetSNPs.bed]
 
         if (!params.skip_vep) {
@@ -1509,6 +1511,7 @@ workflow LRSOMATIC {
         // PNG figures only: the report embeds images, and the PDFs duplicate them
         def report_png = { ch, pattern -> ch.map { meta, files -> [meta, [files].flatten().findAll { f -> f.name ==~ pattern }] } }
         def report_coral_plots = report_png.call(ch_ecdna_plots, /.*_amplicon.*_(graph|cycles)\.png/)
+        def report_savana      = savana_somatic_vcf.mix(savana_cna, savana_fitted_purity_ploidy, savana_ranked_solutions)
         def report_reconplot   = report_png.call(ch_reconplot_genome_wide.mix(ch_reconplot_per_chromosome, ch_reconplot_focus), /.*\.png/)
 
         channel.empty()
@@ -1520,7 +1523,7 @@ workflow LRSOMATIC {
                 report_leg.call(report_coral_plots,                                           'ecdna/coral/plots',         1),
                 report_leg.call(ch_ecdna_seeds,                                               'ecdna/coral',               1),
                 report_leg.call(ch_ecdna_summary,                                             'ecdna/coral',               2),
-                report_leg.call(savana_somatic_vcf.mix(savana_fitted_purity_ploidy),          'variants/savana',           1),
+                report_leg.call(report_savana,                                                'variants/savana',           1),
                 report_leg.call(TUMORONLY_SMALLVAR.out.verdict_status,                        'variants/clairsto',         1),
                 report_leg.call(ch_savana_vep_vcf,                                            'vep/SVs',                   1),
                 report_leg.call(ch_padfoot_files,                                             'padfoot',                   2),

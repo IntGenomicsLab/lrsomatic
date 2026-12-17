@@ -56,8 +56,8 @@ input:
     - extra_files:
         type: file
         description: |
-          Every other output the report reads (SigProfiler, ShatterSeek, ecDNA, SAVANA, Padfoot,
-          ReConPlot PNGs, Wakhan's ranked solutions and top-ranked BEDs), one file per `extra_relpaths` entry. Each stages
+          Every other output the report reads (SigProfiler, ShatterSeek, ecDNA, SAVANA's somatic SV VCF, copy number
+          and purity/ploidy solutions, Padfoot, ReConPlot PNGs, Wakhan's ranked solutions and top-ranked BEDs), one file per `extra_relpaths` entry. Each stages
           in its own numbered directory, so files sharing a base name do not collide; `[]` when there are none
     - tumor_reads:
         type: file
