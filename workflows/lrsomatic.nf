@@ -1160,6 +1160,8 @@ workflow LRSOMATIC {
     savana_somatic_vcf          = channel.empty()
     savana_cna                  = channel.empty()
     savana_fitted_purity_ploidy = channel.empty()
+    savana_ranked_solutions     = channel.empty()
+    savana_no_fit               = channel.empty()
     savana_allele_counts        = channel.empty()
     ch_savana_vep_vcf           = channel.empty()
 
@@ -1213,8 +1215,11 @@ workflow LRSOMATIC {
         // an SNP source, and cna/fitted_purity_ploidy absent when SAVANA finds no acceptable fit.
         TUMORONLY_SAVANA.out.cn_calls.mix(PAIRED_SAVANA.out.cn_calls).set { savana_cna }
         TUMORONLY_SAVANA.out.fitted_purity_ploidy.mix(PAIRED_SAVANA.out.fitted_purity_ploidy).set { savana_fitted_purity_ploidy }
+        TUMORONLY_SAVANA.out.ranked_solutions.mix(PAIRED_SAVANA.out.ranked_solutions).set { savana_ranked_solutions }
+        TUMORONLY_SAVANA.out.no_fit.mix(PAIRED_SAVANA.out.no_fit).set { savana_no_fit }
         TUMORONLY_SAVANA.out.allele_counts.mix(PAIRED_SAVANA.out.allele_counts).set { savana_allele_counts }
-        // savana_cna: [meta, segmented_absolute_copy_number.tsv]  savana_fitted_purity_ploidy: [meta, tsv]
+        // savana_cna: [meta, segmented_absolute_copy_number.tsv]  savana_fitted_purity_ploidy / savana_ranked_solutions: [meta, tsv]
+        // savana_no_fit: [meta, No_fit_found_PARAMS.tsv]  -- only for a sample SAVANA found no fit for
         // savana_allele_counts: [meta, allele_counts_hetSNPs.bed]
 
         if (!params.skip_vep) {
@@ -1509,6 +1514,8 @@ workflow LRSOMATIC {
         // PNG figures only: the report embeds images, and the PDFs duplicate them
         def report_png = { ch, pattern -> ch.map { meta, files -> [meta, [files].flatten().findAll { f -> f.name ==~ pattern }] } }
         def report_coral_plots = report_png.call(ch_ecdna_plots, /.*_amplicon.*_(graph|cycles)\.png/)
+        // No_fit_found_PARAMS.tsv has no sample prefix; it stays unique because each sample gets its own sample_dir
+        def report_savana      = savana_somatic_vcf.mix(savana_cna, savana_fitted_purity_ploidy, savana_ranked_solutions, savana_no_fit)
         def report_reconplot   = report_png.call(ch_reconplot_genome_wide.mix(ch_reconplot_per_chromosome, ch_reconplot_focus), /.*\.png/)
 
         channel.empty()
@@ -1520,7 +1527,7 @@ workflow LRSOMATIC {
                 report_leg.call(report_coral_plots,                                           'ecdna/coral/plots',         1),
                 report_leg.call(ch_ecdna_seeds,                                               'ecdna/coral',               1),
                 report_leg.call(ch_ecdna_summary,                                             'ecdna/coral',               2),
-                report_leg.call(savana_somatic_vcf.mix(savana_fitted_purity_ploidy),          'variants/savana',           1),
+                report_leg.call(report_savana,                                                'variants/savana',           1),
                 report_leg.call(TUMORONLY_SMALLVAR.out.verdict_status,                        'variants/clairsto',         1),
                 report_leg.call(ch_savana_vep_vcf,                                            'vep/SVs',                   1),
                 report_leg.call(ch_padfoot_files,                                             'padfoot',                   2),
@@ -1539,6 +1546,14 @@ workflow LRSOMATIC {
             .set { report_extra_ch }
         // report_extra_ch: [id, [[relpath, ...], [file, ...]]]  -- samples with no extra file are absent
 
+        // Alignments for the read views: the haplotagged BAMs SEVERUS read, [bam, index] per side ([] when off or tumour-only)
+        def report_reads_ch = params.skip_report_read_views
+            ? report_id_meta.map { id, _meta -> [id, [[], []]] }
+            : severus_input.map { meta, tumor_bam, tumor_bai, normal_bam, normal_bai, _phased_vcf, _phased_tbi ->
+                return [meta.id, [[tumor_bam, tumor_bai], normal_bam ? [normal_bam, normal_bai] : []]]
+            }
+        // report_reads_ch: [id, [[tumor_bam, tumor_bai], [normal_bam, normal_bai] | []]]
+
         report_id_meta
             .join(report_vep_ch,        remainder: true)
             .join(report_sv_vep_ch,     remainder: true)
@@ -1548,6 +1563,7 @@ workflow LRSOMATIC {
             .join(report_qc_tumor_ch,   remainder: true)
             .join(report_qc_normal_ch,  remainder: true)
             .join(report_extra_ch,      remainder: true)
+            .join(report_reads_ch,      remainder: true)
             // Index-based: a sample missing from severus_input comes out of remainder as a short, meta-less tuple
             .branch { row ->
                 reportable: row[1] != null
@@ -1562,15 +1578,16 @@ workflow LRSOMATIC {
                 log.warn "Sample '${id}' never reached SEVERUS (an upstream step was skipped or failed), so it gets no lrsomatic report."
             }
 
-        // row: [id, meta, vep, sv_vep, severus, somatic, ascat, qc_t, qc_n, extra], absent legs null or missing
+        // row: [id, meta, vep, sv_vep, severus, somatic, ascat, qc_t, qc_n, extra, reads], absent legs null or missing
         report_joined.reportable
             .map { row ->
                 def legs  = (2..8).collect { i -> i < row.size() && row[i] != null ? row[i] : [] }
                 def extra = row.size() > 9 && row[9] != null ? row[9] : [[], []]
-                return [row[1]] + legs + extra  // extra: [extra_relpaths, extra_files]
+                def reads = row.size() > 10 && row[10] != null ? row[10] : [[], []]
+                return [row[1]] + legs + extra + reads  // extra: [extra_relpaths, extra_files]; reads: [tumor, normal]
             }
             .set { report_input_ch }
-        // report_input_ch: [meta, vep, sv_vep, severus, somatic, ascat, qc_tumor, qc_normal, extra_relpaths, extra_files] -- [] for an absent leg
+        // report_input_ch: [meta, vep, sv_vep, severus, somatic, ascat, qc_tumor, qc_normal, extra_relpaths, extra_files, tumor_reads, normal_reads] -- [] for an absent leg
 
         // Only panel files are staged; builtin names reach the tool through ext.args (conf/modules.config)
         def report_gene_panel_files = reportGenePanelTokens(params.report_gene_panel)
@@ -1600,11 +1617,17 @@ workflow LRSOMATIC {
             report_hmf_files = channel.value(hmf_staged)
         }
 
+        // The reference the alignments were made against, for the read views (CRAM decoding included)
+        def report_reference = params.skip_report_read_views
+            ? channel.value([[], []])
+            : ch_fasta.join(ch_fai).map { _meta, fasta, fai -> [fasta, fai] }.first()
+
         LRSOMATICREPORT (
             report_input_ch,
             file("${projectDir}/assets/gene_lists", checkIfExists: true),
             report_gene_panel_files,
-            report_hmf_files
+            report_hmf_files,
+            report_reference
         )
     }
 

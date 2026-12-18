@@ -42,6 +42,7 @@ lint:
     - tests/samplesheet_replicates.nf.test # -stub, asserts on the task trace
     - tests/report_without_severus.nf.test # -stub, asserts on the task trace
     - tests/report_hmf.nf.test # -stub, asserts on the published stub reports
+    - tests/report_read_views_off.nf.test # -stub, asserts on the published stub reports
     - tests/sv_annotation_compose.nf.test
     - tests/aligned_format.nf.test
     - tests/kinetics_pairing.nf.test
