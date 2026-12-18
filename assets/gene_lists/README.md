@@ -111,7 +111,7 @@ entirely does not appear in the panel-filtered SV table; that is a one-cell edit
 Since lrsomatic_report 2.0 these rows carry gene spans too (GENCODE v46 basic on hg38, Liftoff
 v5.1 on CHM13), which the report uses for gene-level copy number only: SV matching still reads
 the `sv`-scoped rows alone. An optional `role` column (`oncogene`, `tsg`, `both`) carries the
-twist list's OG/TSG class and refines the report's key-finding tiers.
+twist list's OG/TSG class and refines the report's key-finding priorities.
 
 The two source lists live in the report tool's repository, so this pair is re-synced from its
 `assets/gene_lists/` rather than rebuilt here. As of lrsomatic_report 2.0 the pair is a
