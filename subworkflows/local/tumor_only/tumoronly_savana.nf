@@ -28,6 +28,7 @@ workflow TUMORONLY_SAVANA {
     // Output: .somatic_vcf -- [meta, vcf]  -- classified somatic SV VCF (savana classify, run internally)
     //         .cna         -- [meta, tsv]  -- segmented absolute copy number (savana cna, run internally)
     //         .ranked_solutions / .fitted_purity_ploidy -- [meta, tsv]  -- purity/ploidy solutions and the selected fit
+    //         .no_fit      -- [meta, tsv]  -- No_fit_found_PARAMS.tsv, in their place when SAVANA finds no fit
     //
     tumor_input
         .map { meta, tumor_bam, tumor_bai, _phased_vcf, _phased_tbi ->
@@ -76,5 +77,6 @@ workflow TUMORONLY_SAVANA {
     cn_calls             = SAVANA_TO.out.cna                   // [meta, tsv]    -- segmented absolute copy number
     fitted_purity_ploidy = SAVANA_TO.out.fitted_purity_ploidy  // [meta, tsv]    -- selected purity/ploidy fit (absent when no fit)
     ranked_solutions     = SAVANA_TO.out.ranked_solutions      // [meta, tsv]    -- ranked purity/ploidy solutions (absent when no fit)
+    no_fit               = SAVANA_TO.out.no_fit                // [meta, tsv]    -- No_fit_found_PARAMS.tsv, written only when SAVANA finds no fit
     allele_counts        = SAVANA_TO.out.allele_counts         // [meta, bed]    -- het-SNP allele counts (ReConPlot BAF track)
 }

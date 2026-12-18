@@ -1161,6 +1161,7 @@ workflow LRSOMATIC {
     savana_cna                  = channel.empty()
     savana_fitted_purity_ploidy = channel.empty()
     savana_ranked_solutions     = channel.empty()
+    savana_no_fit               = channel.empty()
     savana_allele_counts        = channel.empty()
     ch_savana_vep_vcf           = channel.empty()
 
@@ -1215,8 +1216,10 @@ workflow LRSOMATIC {
         TUMORONLY_SAVANA.out.cn_calls.mix(PAIRED_SAVANA.out.cn_calls).set { savana_cna }
         TUMORONLY_SAVANA.out.fitted_purity_ploidy.mix(PAIRED_SAVANA.out.fitted_purity_ploidy).set { savana_fitted_purity_ploidy }
         TUMORONLY_SAVANA.out.ranked_solutions.mix(PAIRED_SAVANA.out.ranked_solutions).set { savana_ranked_solutions }
+        TUMORONLY_SAVANA.out.no_fit.mix(PAIRED_SAVANA.out.no_fit).set { savana_no_fit }
         TUMORONLY_SAVANA.out.allele_counts.mix(PAIRED_SAVANA.out.allele_counts).set { savana_allele_counts }
         // savana_cna: [meta, segmented_absolute_copy_number.tsv]  savana_fitted_purity_ploidy / savana_ranked_solutions: [meta, tsv]
+        // savana_no_fit: [meta, No_fit_found_PARAMS.tsv]  -- only for a sample SAVANA found no fit for
         // savana_allele_counts: [meta, allele_counts_hetSNPs.bed]
 
         if (!params.skip_vep) {
@@ -1511,7 +1514,8 @@ workflow LRSOMATIC {
         // PNG figures only: the report embeds images, and the PDFs duplicate them
         def report_png = { ch, pattern -> ch.map { meta, files -> [meta, [files].flatten().findAll { f -> f.name ==~ pattern }] } }
         def report_coral_plots = report_png.call(ch_ecdna_plots, /.*_amplicon.*_(graph|cycles)\.png/)
-        def report_savana      = savana_somatic_vcf.mix(savana_cna, savana_fitted_purity_ploidy, savana_ranked_solutions)
+        // No_fit_found_PARAMS.tsv has no sample prefix; it stays unique because each sample gets its own sample_dir
+        def report_savana      = savana_somatic_vcf.mix(savana_cna, savana_fitted_purity_ploidy, savana_ranked_solutions, savana_no_fit)
         def report_reconplot   = report_png.call(ch_reconplot_genome_wide.mix(ch_reconplot_per_chromosome, ch_reconplot_focus), /.*\.png/)
 
         channel.empty()

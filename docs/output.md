@@ -513,6 +513,7 @@ or a matched normal. Turn this off with `--savana_pb_pon_filter false`.
 │   ├── sample_read_counts_<mode>_log2r_segmented.tsv
 │   ├── sample_allele_counts_hetSNPs.bed
 │   ├── 10kbp_bin_ref_all_sample.bed
+│   ├── No_fit_found_PARAMS.tsv
 ```
 
 | File                                            | Description                                                                       |
@@ -534,6 +535,7 @@ or a matched normal. Turn this off with `--savana_pb_pon_filter false`.
 | `sample_read_counts_<mode>_log2r_segmented.tsv` | Segmented log2 read-count ratios per bin (`<mode>` is `mnorm` or `self`)          |
 | `sample_allele_counts_hetSNPs.bed`              | Heterozygous-SNP allele counts (only when SNP/allele-frequency input is given)    |
 | `10kbp_bin_ref_all_sample.bed`                  | Genome bins used for read-count binning                                           |
+| `No_fit_found_PARAMS.tsv`                       | Written instead of the copy-number and fit files when SAVANA finds no fit         |
 
 #### `deepvariant`
 
@@ -981,17 +983,17 @@ This is the final step of the pipeline, run after every tool it reads. It render
 
 The report reads these published outputs of the sample (a skipped tool's section shows a notice):
 
-| Report section            | Files read                                                                                                                                                                                                                                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Small variants            | `vep/somatic/{sample}_SOMATIC_VEP.vcf.gz`, `variants/phased/` somatic VCF, `variants/clairsto/{sample}.verdict_status.tsv` (tumour-only)                                                                                                                                                  |
-| Structural variants       | `variants/severus/somatic_SVs/severus_somatic.vcf.gz`, `vep/SVs/{sample}_SV_VEP.vcf.gz`; SAVANA's `variants/savana/{sample}[.pon_filtered].classified.somatic.vcf` (PoN-filtered for PacBio tumour-only) and `vep/SVs/{sample}_VEP_SAVANA.vcf.gz`                                         |
-| SV annotation and figures | `padfoot/{pair}/{annotated_svs,by_gene}.tsv`, `reconplot/{pair}/{genome_wide,per_chromosome,focus}/*.png`                                                                                                                                                                                 |
-| Copy number               | `ascat/{sample}.{purityploidy,segments_raw,metrics}.txt` and plots, `variants/savana/{sample}_{segmented_absolute_copy_number,fitted_purity_ploidy,ranked_solutions}.tsv`, `wakhan/solutions_ranks.tsv`, `wakhan/solution_rank_1/{integer_profile.bed,genes/genes_copynumber_states.bed}` |
-| Chromothripsis            | `shatterseek/{pair}/{sample}.shatterseek.tsv`                                                                                                                                                                                                                                             |
-| ecDNA                     | `ecdna/amplicon_classifier/{sample}_{amplicon_classification_profiles,gene_list,result_table}.tsv`, `ecdna/coral/{sample}_CNV_SEEDS.bed`, `ecdna/coral/{reconstruct,cycles}/{sample}_amplicon_summary.txt`, `ecdna/coral/plots/*_{graph,cycles}.png`                                      |
-| Mutational signatures     | `signatures/assignment/COSMIC_v*/{SBS96,DBS78,ID83}/Assignment_Solution/{Activities,Solution_Stats}/`, `signatures/matrices/output/{SBS,DBS,ID}/*.{SBS96,DBS78,ID83}.all`                                                                                                                 |
-| QC and phasing            | mosdepth, cramino and samtools files under `qc/{tumor,normal}/`, `qc/whatshap_stats/{sample}_whatshap_stats.tsv`                                                                                                                                                                          |
-| HMF driver annotation     | The genome's hosted HMF bundle (GRCh38, CHM13; unpacked copy published under `cache/hmf/hmf_report_<genome>/`) or your own `--report_hmf_*` resources ([usage](usage.md#hmf-driver-annotation)), plus the small-variant, SV and copy-number files above                                   |
+| Report section            | Files read                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small variants            | `vep/somatic/{sample}_SOMATIC_VEP.vcf.gz`, `variants/phased/` somatic VCF, `variants/clairsto/{sample}.verdict_status.tsv` (tumour-only)                                                                                                                                                                                               |
+| Structural variants       | `variants/severus/somatic_SVs/severus_somatic.vcf.gz`, `vep/SVs/{sample}_SV_VEP.vcf.gz`; SAVANA's `variants/savana/{sample}[.pon_filtered].classified.somatic.vcf` (PoN-filtered for PacBio tumour-only) and `vep/SVs/{sample}_VEP_SAVANA.vcf.gz`                                                                                      |
+| SV annotation and figures | `padfoot/{pair}/{annotated_svs,by_gene}.tsv`, `reconplot/{pair}/{genome_wide,per_chromosome,focus}/*.png`                                                                                                                                                                                                                              |
+| Copy number               | `ascat/{sample}.{purityploidy,segments_raw,metrics}.txt` and plots, `variants/savana/{sample}_{segmented_absolute_copy_number,fitted_purity_ploidy,ranked_solutions}.tsv` or `variants/savana/No_fit_found_PARAMS.tsv`, `wakhan/solutions_ranks.tsv`, `wakhan/solution_rank_1/{integer_profile.bed,genes/genes_copynumber_states.bed}` |
+| Chromothripsis            | `shatterseek/{pair}/{sample}.shatterseek.tsv`                                                                                                                                                                                                                                                                                          |
+| ecDNA                     | `ecdna/amplicon_classifier/{sample}_{amplicon_classification_profiles,gene_list,result_table}.tsv`, `ecdna/coral/{sample}_CNV_SEEDS.bed`, `ecdna/coral/{reconstruct,cycles}/{sample}_amplicon_summary.txt`, `ecdna/coral/plots/*_{graph,cycles}.png`                                                                                   |
+| Mutational signatures     | `signatures/assignment/COSMIC_v*/{SBS96,DBS78,ID83}/Assignment_Solution/{Activities,Solution_Stats}/`, `signatures/matrices/output/{SBS,DBS,ID}/*.{SBS96,DBS78,ID83}.all`                                                                                                                                                              |
+| QC and phasing            | mosdepth, cramino and samtools files under `qc/{tumor,normal}/`, `qc/whatshap_stats/{sample}_whatshap_stats.tsv`                                                                                                                                                                                                                       |
+| HMF driver annotation     | The genome's hosted HMF bundle (GRCh38, CHM13; unpacked copy published under `cache/hmf/hmf_report_<genome>/`) or your own `--report_hmf_*` resources ([usage](usage.md#hmf-driver-annotation)), plus the small-variant, SV and copy-number files above                                                                                |
 
 The pipeline passes each sample's run mode, `--run-mode paired` for a tumour/normal pair and `--run-mode tumour_only` otherwise, which sets the report's header badge and its tumour-only caveat; the report no longer guesses it from the staged QC files.
 

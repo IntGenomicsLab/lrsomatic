@@ -80,5 +80,6 @@ workflow PAIRED_SAVANA {
     cn_calls             = SAVANA_CNA.out.cna                   // [meta, tsv]    -- segmented absolute copy number
     fitted_purity_ploidy = SAVANA_CNA.out.fitted_purity_ploidy  // [meta, tsv]    -- selected purity/ploidy fit (absent when no fit)
     ranked_solutions     = SAVANA_CNA.out.ranked_solutions      // [meta, tsv]    -- ranked purity/ploidy solutions (absent when no fit)
+    no_fit               = SAVANA_CNA.out.no_fit                // [meta, tsv]    -- No_fit_found_PARAMS.tsv, written only when SAVANA finds no fit
     allele_counts        = SAVANA_CNA.out.allele_counts         // [meta, bed]    -- het-SNP allele counts (ReConPlot BAF track)
 }
