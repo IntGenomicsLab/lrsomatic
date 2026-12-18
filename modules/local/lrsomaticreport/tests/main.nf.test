@@ -135,6 +135,45 @@ nextflow_process {
 
     }
 
+    // SAVANA's no-fit marker at variants/savana/ must read as "no fit", not "not run"; the report only checks it exists
+    test("SAVANA no-fit marker staged - real render") {
+
+        when {
+            process {
+                """
+                def tests_dir = "${projectDir}/modules/local/lrsomaticreport/tests"
+                input[0] = [
+                    [ id:'test', paired_data: false, sex: 'male' ],
+                    file("\${tests_dir}/test_SOMATIC_VEP.vcf.gz", checkIfExists: true),
+                    [], // sv_vep
+                    [], // severus_vcf
+                    [], // somatic_vcf
+                    [], // ascat_files
+                    [], // qc_tumor_files
+                    [], // qc_normal_files
+                    [ 'variants/savana/No_fit_found_PARAMS.tsv' ],
+                    [ file("\${tests_dir}/savana_no_fit/No_fit_found_PARAMS.tsv", checkIfExists: true) ],
+                    [], // tumor_reads
+                    []  // normal_reads
+                ]
+                input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
+                input[2] = [] // gene_panels
+                input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.report.get(0).get(1)).text.contains("SAVANA found no purity/ploidy fit for this sample") },
+                { assert !path(process.out.report.get(0).get(1)).text.contains("No SAVANA copy-number output was found") }
+            )
+        }
+
+    }
+
     // Same-named files from different tools (Padfoot's per-pair by_gene.tsv, ReConPlot's per-pair figures) must land at
     // their own relpaths, and >9 files must keep extra_files[i] paired with extra_relpaths[i] (extra/10/, extra/11/, ...)
     test("extra files sharing a base name land at their relpaths - stub") {

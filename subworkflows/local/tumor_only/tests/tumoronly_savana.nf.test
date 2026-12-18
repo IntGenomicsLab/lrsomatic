@@ -108,7 +108,7 @@ nextflow_workflow {
                 { assert name(workflow.out.cn_calls) == ['sample_ont_segmented_absolute_copy_number.tsv'] },
                 { assert name(workflow.out.fitted_purity_ploidy) == ['sample_ont_fitted_purity_ploidy.tsv'] },
                 { assert name(workflow.out.ranked_solutions) == ['sample_ont_ranked_solutions.tsv'] },
-                // the stub always finds a fit, so the no-fit marker is never written
+                // Not coverage of no-fit (the stub always fits); the report side is tested in LRSOMATICREPORT's module test
                 { assert workflow.out.no_fit == [] }
             )
         }
