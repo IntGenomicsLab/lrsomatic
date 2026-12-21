@@ -5,8 +5,8 @@ process LRSOMATICREPORT {
     // No conda: the image ships render_report.R itself, not just its dependencies (guard in `script:`).
     // TODO: switch to bioconda `lrsomatic-report` once the recipe in ljwharbers/lrsomatic_report is merged. Version bump = these two tags.
     container "${(workflow.containerEngine == 'singularity' || workflow.containerEngine == 'apptainer') && !task.ext.singularity_pull_docker_container
-        ? 'oras://ghcr.io/ljwharbers/lrsomatic-report-sif:2.5.1'
-        : 'ghcr.io/ljwharbers/lrsomatic-report:2.5.1'}"
+        ? 'oras://ghcr.io/ljwharbers/lrsomatic-report-sif:2.5.2'
+        : 'ghcr.io/ljwharbers/lrsomatic-report:2.5.2'}"
 
     input:
     // Every path input is optional (`[]` when skipped); tumor/normal QC stage apart because a pair shares meta.id.
