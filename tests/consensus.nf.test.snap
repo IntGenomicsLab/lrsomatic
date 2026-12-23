@@ -83,7 +83,7 @@
                     "longphase": "2.0.1"
                 },
                 "LRSOMATICREPORT": {
-                    "lrsomatic_report": "2.3.0"
+                    "lrsomatic_report": "2.5.3"
                 },
                 "METAEXTRACT": {
                     "samtools": 1.24
@@ -162,7 +162,7 @@
                     "whatshap": 2.8
                 },
                 "Workflow": {
-                    "IntGenomicsLab/lrsomatic": "v1.2.0"
+                    "IntGenomicsLab/lrsomatic": "v1.2.1"
                 }
             },
             [

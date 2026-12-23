@@ -60,6 +60,12 @@ nextflow_pipeline {
                     assert matcher.group(1).contains("lymphoid")
                     assert matcher.group(1).contains("test_panel")
                 },
+                { // SV read views decode the haplotagged CRAM against the staged FASTA (sample3 has somatic SVs)
+                    def text = file("$launchDir/output/sample3/report/sample3_report.html").text
+                    def sv_view = (text =~ /(?s)<script[^>]*id="sv-view-data"[^>]*>(.*?)<\/script>/)
+                    assert sv_view.find() : "sample3_report.html has no sv-view-data"
+                    assert sv_view.group(1).contains('"severus_') : "sv-view-data: ${sv_view.group(1).take(200)}"
+                },
                 { // WhatsHap stats reach paired and tumour-only reports
                     ['sample1', 'sample2', 'sample3'].each { s ->
                         def text = file("$launchDir/output/${s}/report/${s}_report.html").text

@@ -897,6 +897,11 @@
                     "description": "Skip the report's HMF driver annotation (on by default for GRCh38 and CHM13).",
                     "help_text": "By default the report's HMF driver annotation uses the genome's hosted bundle (GRCh38, or CHM13 lifted over; about 5 MB, downloaded once per run and MD5-checked). Your own resources via --report_hmf_resource_dir or the --report_hmf_* files take over from it. Other genomes have no bundle and run without the annotation."
                 },
+                "skip_report_read_views": {
+                    "type": "boolean",
+                    "description": "Skip the report's read views (the reads behind each small variant and structural variant).",
+                    "help_text": "By default the report gets the haplotagged tumour (and normal) alignments and the reference FASTA, and embeds read views of the small variants and SVs: per read its window sequence differences, strand, haplotype, mapping quality and methylation calls, but no read names or base qualities. This grows each report by a few MB. The report task stages the whole tumour and normal BAM/CRAM: symlinks on a shared filesystem, but full copies (often >100 GB per pair) on object-storage executors without Fusion. Use this flag for a report without read-level data, or to avoid that copy."
+                },
                 "skip_coral": {
                     "type": "boolean",
                     "description": "Skip CoRAL amplicon reconstruction and AmpliconClassifier."

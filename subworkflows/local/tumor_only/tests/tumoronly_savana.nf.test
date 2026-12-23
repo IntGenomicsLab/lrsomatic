@@ -78,4 +78,39 @@ nextflow_workflow {
             )
         }
     }
+
+    test("with a 1000G SNP set the copy-number outputs, ranked solutions included, are emitted") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                // stand-ins: the SAVANA_TO stub does not read its BAM
+                def bam = file("\${projectDir}/tests/fixtures/padfoot_reconplot/test_tumor.classified.somatic.vcf", checkIfExists: true)
+                def bai = file("\${projectDir}/tests/fixtures/padfoot_reconplot/test_tumor.classified.somatic.bedpe", checkIfExists: true)
+                input[0] = channel.of(
+                    [ [ id:'sample_ont', paired_data:false, platform:'ont' ], bam, bai, [], [] ]
+                )
+                input[1] = channel.value([ [:], file("\${projectDir}/tests/fixtures/padfoot_reconplot/chr19_1-2Mb.fasta", checkIfExists: true) ])
+                input[2] = channel.value([ [:], file("\${projectDir}/tests/fixtures/padfoot_reconplot/chr19_1-2Mb.fasta.fai", checkIfExists: true) ])
+                input[3] = channel.value([ [:], [] ])
+                input[4] = channel.value([ [:], '1000g_hg38' ])
+                input[5] = channel.value([ [:], [] ])
+                """
+            }
+        }
+
+        then {
+            def name = { ch -> ch.collect { _meta, f -> file(f).name } }
+            assertAll(
+                { assert workflow.success },
+                { assert name(workflow.out.cn_calls) == ['sample_ont_segmented_absolute_copy_number.tsv'] },
+                { assert name(workflow.out.fitted_purity_ploidy) == ['sample_ont_fitted_purity_ploidy.tsv'] },
+                { assert name(workflow.out.ranked_solutions) == ['sample_ont_ranked_solutions.tsv'] },
+                // Not coverage of no-fit (the stub always fits); the report side is tested in LRSOMATICREPORT's module test
+                { assert workflow.out.no_fit == [] }
+            )
+        }
+    }
 }

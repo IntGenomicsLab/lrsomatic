@@ -26,7 +26,7 @@ For more information on how to run the pipeline, you can also go [here](https://
 
 ## Pipeline summary
 
-![image](./assets/lrsomatic_1.0.png)
+![LRSomatic metro map](./assets/lrsomatic_metro_map.png)
 
 **1) Pre-processing:**
 

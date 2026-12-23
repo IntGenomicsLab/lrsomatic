@@ -1,0 +1,32 @@
+nextflow_pipeline {
+
+    name "Test pipeline - --skip_report_read_views stages no alignments or reference into the report (-stub)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "small"
+
+    // The stub report holds the flags the real run would get; with read views off none of them may be there
+
+    test("-profile test, --skip_report_read_views - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir                 = "$outputDir"
+                skip_report_read_views = true
+            }
+        }
+
+        then {
+            def reports = file("$outputDir").listFiles().findAll { d -> d.isDirectory() }
+                .collect { d -> file("${d}/report/${d.name}_report.html") }.findAll { f -> f.exists() }
+            assertAll(
+                { assert workflow.success },
+                { assert reports.size() == 3 : "reports: ${reports*.name}" },
+                { assert reports.every { f -> ['--fasta', '--tumour-bam', '--normal-bam'].every { flag -> !f.text.contains(flag) } } :
+                    "flags: ${reports.collectEntries { f -> [f.name, f.text.trim()] }}" }
+            )
+        }
+    }
+}
