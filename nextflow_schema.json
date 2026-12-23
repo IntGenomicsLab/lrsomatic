@@ -900,7 +900,7 @@
                 "skip_report_read_views": {
                     "type": "boolean",
                     "description": "Skip the report's read views (the reads behind each small variant and structural variant).",
-                    "help_text": "By default the report gets the haplotagged tumour (and normal) alignments and the reference FASTA, and embeds read views of the small variants and SVs: per read its window sequence differences, strand, haplotype, mapping quality and methylation calls, but no read names or base qualities. This grows each report by a few MB. Use this flag for a report without read-level data."
+                    "help_text": "By default the report gets the haplotagged tumour (and normal) alignments and the reference FASTA, and embeds read views of the small variants and SVs: per read its window sequence differences, strand, haplotype, mapping quality and methylation calls, but no read names or base qualities. This grows each report by a few MB. The report task stages the whole tumour and normal BAM/CRAM: symlinks on a shared filesystem, but full copies (often >100 GB per pair) on object-storage executors without Fusion. Use this flag for a report without read-level data, or to avoid that copy."
                 },
                 "skip_coral": {
                     "type": "boolean",
