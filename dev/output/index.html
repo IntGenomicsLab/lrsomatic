@@ -2121,6 +2121,7 @@ or a matched normal. Turn this off with <code>--savana_pb_pon_filter false</code
 <a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>│   ├── sample_read_counts_&lt;mode&gt;_log2r_segmented.tsv
 <a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>│   ├── sample_allele_counts_hetSNPs.bed
 <a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>│   ├── 10kbp_bin_ref_all_sample.bed
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>│   ├── No_fit_found_PARAMS.tsv
 </code></pre></div>
 <table>
 <thead>
@@ -2197,6 +2198,10 @@ or a matched normal. Turn this off with <code>--savana_pb_pon_filter false</code
 <tr>
 <td><code>10kbp_bin_ref_all_sample.bed</code></td>
 <td>Genome bins used for read-count binning</td>
+</tr>
+<tr>
+<td><code>No_fit_found_PARAMS.tsv</code></td>
+<td>Written instead of the copy-number and fit files when SAVANA finds no fit</td>
 </tr>
 </tbody>
 </table>
@@ -2989,7 +2994,7 @@ field rather than a match value.</p>
 <tbody>
 <tr>
 <td><code>{sample}_report.html</code></td>
-<td>Self-contained per-sample HTML report (<a href="https://github.com/ljwharbers/lrsomatic_report">lrsomatic_report</a>, run from <code>ghcr.io/ljwharbers/lrsomatic-report</code>): clinical overview, circos plot, small/structural variant tables, copy number, genomic instability, signatures and QC. Any section whose upstream data is unavailable (e.g. a skipped tool) shows a "not available" notice instead.</td>
+<td>Self-contained per-sample HTML report (<a href="https://github.com/ljwharbers/lrsomatic_report">lrsomatic_report</a>, run from <code>ghcr.io/ljwharbers/lrsomatic-report</code>): clinical overview, circos plot, small/structural variant tables with read views of the reads behind each variant (unless <code>--skip_report_read_views</code>), copy number, genomic instability, signatures and QC. Any section whose upstream data is unavailable (e.g. a skipped tool) shows a "not available" notice instead.</td>
 </tr>
 <tr>
 <td><code>{sample}_small_variants.tsv.gz</code></td>
@@ -3022,7 +3027,7 @@ field rather than a match value.</p>
 </tr>
 <tr>
 <td>Copy number</td>
-<td><code>ascat/{sample}.{purityploidy,segments_raw,metrics}.txt</code> and plots, <code>variants/savana/{sample}_fitted_purity_ploidy.tsv</code>, <code>wakhan/solutions_ranks.tsv</code>, <code>wakhan/solution_rank_1/{integer_profile.bed,genes/genes_copynumber_states.bed}</code></td>
+<td><code>ascat/{sample}.{purityploidy,segments_raw,metrics}.txt</code> and plots, <code>variants/savana/{sample}_{segmented_absolute_copy_number,fitted_purity_ploidy,ranked_solutions}.tsv</code> or <code>variants/savana/No_fit_found_PARAMS.tsv</code>, <code>wakhan/solutions_ranks.tsv</code>, <code>wakhan/solution_rank_1/{integer_profile.bed,genes/genes_copynumber_states.bed}</code></td>
 </tr>
 <tr>
 <td>Chromothripsis</td>
@@ -3053,9 +3058,9 @@ field rather than a match value.</p>
 <li><strong>Small variants</strong> — the VEP-annotated somatic SNVs/indels, with VAF, depth and phase set from the phased somatic VCF; a footnote names the file those columns came from and, after a consensus run, notes that a multi-caller variant's VAF comes from whichever caller won the merge. Unfiltered by default; see <code>--report_gene_panel</code> in <a href="../usage/#report-options">usage</a>.</li>
 <li>Pathogenicity predictors (SIFT, PolyPhen, AlphaMissense, ClinVar, CADD, REVEL, EVE) are read from the <a href="#plugin-fields-in-the-csq-annotation">plugin fields in <code>CSQ</code></a>, each as a class column with a tickbox filter and a numeric score column. A column appears only when the annotated VCF declared that field, and an <strong>Annotation sources</strong> footnote lists which sources were present.</li>
 <li><strong>Structural variants</strong> — SEVERUS breakpoints, annotated from the VEP SV VCF (<code>{sample}_SV_VEP.vcf.gz</code>), one row per rearrangement. Breakends additionally get their own circos plot, cross-linked to the SV table and redrawn as the table is filtered. Skipping VEP leaves the SV table unannotated but still drawn on the circos plot.</li>
-<li><strong>Circos</strong> — genome-wide SNV density, SVs and copy number, with the tier 1–2 key-finding genes of the ticked gene list(s) labelled around the outside; the labels follow the panel checkboxes, so with no list ticked there are none.</li>
-<li><strong>ReConPlot figures</strong> — by default (the report's <code>--embed slim</code>) no genome-wide strip, and per-chromosome figures only for chromosomes with a ShatterSeek chromothripsis call, an SV with a Padfoot <code>HIGH_ONCO</code>/<code>HIGH_TSG</code> rating, or a tier 1–2 SV or copy-number key finding of a ticked gene list. The report option <code>--embed full</code> (<a href="../usage/#report-options">usage</a>) embeds every figure; all of them remain under <a href="#reconplot"><code>reconplot</code></a>.</li>
-<li><strong>Copy number</strong> — ASCAT purity/ploidy, whole-genome doubling and LOH (from <code>metrics.txt</code>) plus its diagnostic plots, SAVANA's fitted purity/ploidy, and, when WAKHAN ran, its ranked purity/ploidy solutions with the top-ranked solution's copy-number profile and gene copy-number states.</li>
+<li><strong>Circos</strong> — genome-wide SNV density, SVs and copy number, with the priority 1–2 key-finding genes of the ticked gene list(s) labelled around the outside; the labels follow the panel checkboxes, so with no list ticked there are none.</li>
+<li><strong>ReConPlot figures</strong> — by default (the report's <code>--embed slim</code>) no genome-wide strip, and per-chromosome figures only for chromosomes with a ShatterSeek chromothripsis call, an SV with a Padfoot <code>HIGH_ONCO</code>/<code>HIGH_TSG</code> rating, or a priority 1–2 SV or copy-number key finding of a ticked gene list. Of these, the report opens on the chromothripsis figures only, and only for calls meeting HC1: its chromothripsis minimum-tier selector, shared with the overview card and the Chromothripsis section, opens on HC1; widening the selector or ticking the Padfoot and key-finding reasons shows the rest. The report option <code>--embed full</code> (<a href="../usage/#report-options">usage</a>) embeds every figure; all of them remain under <a href="#reconplot"><code>reconplot</code></a>.</li>
+<li><strong>Copy number</strong> — ASCAT purity/ploidy, whole-genome doubling and LOH (from <code>metrics.txt</code>) plus its diagnostic plots; SAVANA's rounded copy-number profile and ranked purity/ploidy solutions, or a note that it found no fit; when WAKHAN ran, its ranked purity/ploidy solutions with the top-ranked solution's copy-number profile and gene copy-number states; and the purity and ploidy of ASCAT, Wakhan and SAVANA side by side.</li>
 <li><strong>HMF driver annotation</strong> — on by default for GRCh38 and CHM13 (<code>--skip_report_hmf</code> turns it off), from the genome's hosted bundle or your own resources (<a href="../usage/#hmf-driver-annotation">usage</a>): Hartwig's driver panel, hotspots and known fusions applied to the small variants (reported per the panel's flags, on the canonical transcript), to ASCAT and Wakhan copy number separately plus Severus/SAVANA deletions (amplifications and deletions, with a per-source on/off switch), and to the SV breakends (known fusions with exon ranges and frame). The driver panel is also added to the gene-list checkboxes as <code>hmf_driver</code>. Absent otherwise.</li>
 <li><strong>QC</strong> — mosdepth, cramino and samtools statistics; for a matched tumour/normal pair both sides are shown side by side. A collapsible <strong>Phasing</strong> block shows the per-chromosome WhatsHap statistics of the phased germline VCF (the normal's in a pair, the tumour's in tumour-only mode), and the header's "Phased variants" card their genome-wide total; both are absent with <code>--skip_whatshapstats</code> or <code>--skip_qc</code>.</li>
 </ul>

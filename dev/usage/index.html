@@ -818,6 +818,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#read-views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read views
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1779,6 +1790,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#read-views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read views
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2723,6 +2745,10 @@ tissue.</p>
 <td><code>--skip_report_hmf</code></td>
 <td>A boolean to skip the report's HMF driver annotation, which is on by default for GRCh38 and CHM13 (see <a href="#hmf-driver-annotation">HMF driver annotation</a>). Default = <code>false</code></td>
 </tr>
+<tr>
+<td><code>--skip_report_read_views</code></td>
+<td>A boolean to leave the report's <a href="#read-views">read views</a> out: no alignments or reference are staged into the report, and no read-level data is embedded. Default = <code>false</code></td>
+</tr>
 </tbody>
 </table>
 <h4 id="modkit-options">Modkit options:<a class="headerlink" href="#modkit-options" title="Permanent link">&para;</a></h4>
@@ -3304,6 +3330,26 @@ HMF's canonical transcript. The report's footnote says which rule applied.</p>
 no dNdS driver likelihood, no biallelic or germline reporting and no SV chaining, and
 <code>ActionableCodingPanel</code> is only a region flag (HMF uses it as a calling-sensitivity tier, not as
 actionability evidence).</p>
+<h5 id="read-views">Read views<a class="headerlink" href="#read-views" title="Permanent link">&para;</a></h5>
+<p>Each report embeds the reads behind its variants, drawn in the browser: a click on a small variant
+opens a pileup of the tumour (and normal) reads around it, and a click on an SV row opens a
+JBrowse-style view of the reads at its breakpoints (linked reads, arcs, coverage). Reads are
+coloured by haplotype by default, and the methylation calls the alignments carry (5mC, 5hmC, 6mA)
+are drawn on them. The pipeline stages the haplotagged tumour and normal alignments that SEVERUS
+reads, with the reference FASTA, and passes them as <code>--tumour-bam</code>, <code>--normal-bam</code> and <code>--fasta</code>.</p>
+<p>The views are capped so the HTML stays small: by default up to 1,000 small variants and 500 SVs,
+about 2 MB and 3 MB of embedded data. <strong>They embed read-level data of the patient</strong>: per read its
+window sequence differences, strand, haplotype, mapping quality, clips, larger indels and
+methylation calls, but no read names or base qualities. Flanking sequence can still reveal
+germline variants, so treat a report with read views like the alignments themselves.
+<code>--skip_report_read_views</code> leaves them out. The caps and which variants get a view are
+<code>render_report.R</code> options (<code>--pileup none|key|slim</code>, <code>--pileup-window</code>, <code>--pileup-max-variants</code>,
+<code>--pileup-max-mb</code>, <code>--pileup-mods</code>, <code>--sv-views</code>, <code>--sv-view-window</code>, <code>--sv-view-max-mb</code>, ...), set
+through <code>ext.args</code> of <code>LRSOMATICREPORT</code> in a custom config; see the
+<a href="https://github.com/ljwharbers/lrsomatic_report#read-views">report's README</a>. A custom <code>ext.args</code>
+replaces the pipeline's own, which carries the <code>--gene-panel</code> arguments built from
+<code>--report_gene_panel</code>, so add those back yourself (<code>--gene-panel &lt;name&gt;</code> per builtin panel,
+<code>--gene-panel gene_panels/&lt;file&gt;</code> per panel file) if you use both.</p>
 <h4 id="wakhan-options">WAKHAN Options<a class="headerlink" href="#wakhan-options" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
