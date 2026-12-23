@@ -57,7 +57,7 @@
                     "longphase": "2.0.1"
                 },
                 "LRSOMATICREPORT": {
-                    "lrsomatic_report": "2.3.0"
+                    "lrsomatic_report": "2.5.3"
                 },
                 "METAEXTRACT": {
                     "samtools": 1.24

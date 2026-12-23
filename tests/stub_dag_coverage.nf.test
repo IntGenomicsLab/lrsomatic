@@ -48,7 +48,9 @@ nextflow_pipeline {
                 ~/ecdna\/coral\/${id}_CNV_SEEDS\.bed/,
                 ~/ecdna\/coral\/(reconstruct|cycles)\/${id}_amplicon_summary\.txt/,
                 ~/variants\/savana\/${id}(\.pon_filtered)?\.classified\.somatic\.vcf/,
+                ~/variants\/savana\/${id}_segmented_absolute_copy_number\.tsv/,
                 ~/variants\/savana\/${id}_fitted_purity_ploidy\.tsv/,
+                ~/variants\/savana\/${id}_ranked_solutions\.tsv/,
                 ~/padfoot\/(severus_wakhan|savana)\/annotated_svs\.tsv/,
                 ~/reconplot\/(severus_wakhan|savana)\/genome_wide\/[^\/]+\.png/,
                 ~/reconplot\/(severus_wakhan|savana)\/per_chromosome\/[^\/]+\.png/,
@@ -92,8 +94,13 @@ nextflow_pipeline {
 
                 { assert samples('LRSOMATICREPORT') == all : "LRSOMATICREPORT tasks: ${succeeded('LRSOMATICREPORT')}" },
                 // The stub report holds the --run-mode the pipeline passed: from meta.paired_data, not inferred from QC files
-                { assert all.collectEntries { id -> [id, path("$outputDir/${id}/report/${id}_report.html").text.trim()] } ==
+                { assert all.collectEntries { id -> [id, path("$outputDir/${id}/report/${id}_report.html").text.trim().tokenize(' ').take(2).join(' ')] } ==
                     [sample1: '--run-mode paired', sample2: '--run-mode paired', sample3: '--run-mode tumour_only'] },
+                // Read views: the reference and tumour alignment for every sample, the normal one for pairs only
+                { assert all.collectEntries { id ->
+                        def flags = path("$outputDir/${id}/report/${id}_report.html").text
+                        [id, ['--fasta', '--tumour-bam', '--normal-bam'].findAll { flag -> flags.contains(flag) }]
+                    } == [sample1: ['--fasta', '--tumour-bam', '--normal-bam'], sample2: ['--fasta', '--tumour-bam', '--normal-bam'], sample3: ['--fasta', '--tumour-bam']] },
 
                 // Report staging: every reached leg is present, and every extra file sits where the pipeline published it
                 { assert all.every { id -> legs(id).every { leg -> staged[id].any { rel -> rel ==~ leg } } } :

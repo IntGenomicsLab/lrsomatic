@@ -26,11 +26,14 @@ nextflow_process {
                     [], // qc_tumor_files
                     [], // qc_normal_files
                     [], // extra_relpaths
-                    []  // extra_files
+                    [], // extra_files
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -60,11 +63,14 @@ nextflow_process {
                     [], // qc_tumor_files
                     [], // qc_normal_files
                     [], // extra_relpaths
-                    []  // extra_files
+                    [], // extra_files
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -105,11 +111,14 @@ nextflow_process {
                     [], // qc_normal_files
                     [ 'variants/clairsto/test.verdict_status.tsv', 'reconplot/severus_ascat/focus/test_chr17.png' ],
                     [ file("\${tests_dir}/test.verdict_status.tsv", checkIfExists: true),
-                      file("\${tests_dir}/test_focus.png", checkIfExists: true) ]
+                      file("\${tests_dir}/test_focus.png", checkIfExists: true) ],
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -121,6 +130,45 @@ nextflow_process {
                 { assert path(process.out.report.get(0).get(1)).text.contains("ClairS-TO germline tagging (Verdict) was skipped") },
                 { assert path(process.out.report.get(0).get(1)).text.contains("Your regions") },
                 { assert process.out.small_variants.size() == 1 }
+            )
+        }
+
+    }
+
+    // SAVANA's no-fit marker at variants/savana/ must read as "no fit", not "not run"; the report only checks it exists
+    test("SAVANA no-fit marker staged - real render") {
+
+        when {
+            process {
+                """
+                def tests_dir = "${projectDir}/modules/local/lrsomaticreport/tests"
+                input[0] = [
+                    [ id:'test', paired_data: false, sex: 'male' ],
+                    file("\${tests_dir}/test_SOMATIC_VEP.vcf.gz", checkIfExists: true),
+                    [], // sv_vep
+                    [], // severus_vcf
+                    [], // somatic_vcf
+                    [], // ascat_files
+                    [], // qc_tumor_files
+                    [], // qc_normal_files
+                    [ 'variants/savana/No_fit_found_PARAMS.tsv' ],
+                    [ file("\${tests_dir}/savana_no_fit/No_fit_found_PARAMS.tsv", checkIfExists: true) ],
+                    [], // tumor_reads
+                    []  // normal_reads
+                ]
+                input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
+                input[2] = [] // gene_panels
+                input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.report.get(0).get(1)).text.contains("SAVANA found no purity/ploidy fit for this sample") },
+                { assert !path(process.out.report.get(0).get(1)).text.contains("No SAVANA copy-number output was found") }
             )
         }
 
@@ -150,11 +198,14 @@ nextflow_process {
                     // extra_files, in the same order
                     [ file("${projectDir}/modules/local/lrsomaticreport/meta.yml", checkIfExists: true),
                       file("${projectDir}/modules/local/wakhan/meta.yml", checkIfExists: true) ] +
-                        (1..10).collect { i -> file(i % 2 ? "\${tests_dir}/test_panel.tsv" : "\${tests_dir}/test_panel_b.tsv", checkIfExists: true) }
+                        (1..10).collect { i -> file(i % 2 ? "\${tests_dir}/test_panel.tsv" : "\${tests_dir}/test_panel_b.tsv", checkIfExists: true) },
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -190,11 +241,14 @@ nextflow_process {
                     [ id:'test', paired_data: null, sex: 'male' ],
                     [], [], [], [], [], [], [],
                     [ 'padfoot/savana/by_gene.tsv', 'padfoot/severus_wakhan/by_gene.tsv' ],
-                    [ file("${projectDir}/modules/local/lrsomaticreport/tests/test_panel.tsv", checkIfExists: true) ]
+                    [ file("${projectDir}/modules/local/lrsomaticreport/tests/test_panel.tsv", checkIfExists: true) ],
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -226,11 +280,14 @@ nextflow_process {
                     [], // qc_tumor_files
                     [], // qc_normal_files
                     [], // extra_relpaths
-                    []  // extra_files
+                    [], // extra_files
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [ file("${projectDir}/modules/local/lrsomaticreport/tests/test_panel.tsv", checkIfExists: true) ]
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -264,7 +321,9 @@ nextflow_process {
                     [], // qc_tumor_files
                     [], // qc_normal_files
                     [], // extra_relpaths
-                    []  // extra_files
+                    [], // extra_files
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [
@@ -272,6 +331,7 @@ nextflow_process {
                     file("${projectDir}/modules/local/lrsomaticreport/tests/test_panel_b.tsv", checkIfExists: true)
                 ]
                 input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -296,6 +356,81 @@ nextflow_process {
 
     }
 
+    // The alignments and reference reach render_report.R as --fasta/--tumour-bam/--normal-bam, never the index
+    test("read views staged - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def nfcore = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens'
+                input[0] = [
+                    [ id:'test', paired_data: true, sex: 'male' ],
+                    [], [], [], [], [], [], [], [], [],
+                    [ file("\${nfcore}/illumina/bam/test.paired_end.sorted.bam", checkIfExists: true),
+                      file("\${nfcore}/illumina/bam/test.paired_end.sorted.bam.bai", checkIfExists: true) ],
+                    [ file("\${nfcore}/illumina/bam/test2.paired_end.sorted.bam", checkIfExists: true),
+                      file("\${nfcore}/illumina/bam/test2.paired_end.sorted.bam.bai", checkIfExists: true) ]
+                ]
+                input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
+                input[2] = [] // gene_panels
+                input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [
+                    file("\${nfcore}/genome/genome.fasta", checkIfExists: true),
+                    file("\${nfcore}/genome/genome.fasta.fai", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def flags = path(process.out.report.get(0).get(1)).text.trim()
+            assertAll(
+                { assert flags == '--run-mode paired --fasta "reference/genome.fasta" --tumour-bam "reads/tumor/test.paired_end.sorted.bam" --normal-bam "reads/normal/test2.paired_end.sorted.bam"' }
+            )
+        }
+
+    }
+
+    // Read views render for real in the image: a reference-less tumour CRAM and a normal BAM on a toy chr17 (tests/reads/README.md)
+    test("read views - real render") {
+
+        when {
+            process {
+                """
+                def reads = "${projectDir}/modules/local/lrsomaticreport/tests/reads"
+                input[0] = [
+                    [ id:'test', paired_data: true, sex: 'male' ],
+                    file("\${reads}/test_reads_SOMATIC_VEP.vcf.gz", checkIfExists: true),
+                    [], [], [], [], [], [], [], [],
+                    [ file("\${reads}/test_tumor.cram", checkIfExists: true), file("\${reads}/test_tumor.cram.crai", checkIfExists: true) ],
+                    [ file("\${reads}/test_normal.bam", checkIfExists: true), file("\${reads}/test_normal.bam.bai", checkIfExists: true) ]
+                ]
+                input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
+                input[2] = [] // gene_panels
+                input[3] = [ [], [], [], [], [] ] // HMF resources: off
+                input[4] = [
+                    file("\${reads}/reads.fa", checkIfExists: true),
+                    file("\${reads}/reads.fa.fai", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def report_text = path(process.out.report.get(0).get(1)).text
+            def pileup = (report_text =~ /(?s)<script[^>]*id="pileup-data"[^>]*>(.*?)<\/script>/)
+            assertAll(
+                { assert pileup.find() : "no pileup-data element" },
+                { assert pileup.group(1).contains('"chr17:500:G>T"') : "pileup-data: ${pileup.group(1).take(200)}" }
+            )
+        }
+
+    }
+
     // The HMF resources reach render_report.R as --hmf-* flags, each from its own staging dir
     test("HMF resources staged - stub") {
 
@@ -306,7 +441,9 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id:'test', paired_data: true, sex: 'male' ],
-                    [], [], [], [], [], [], [], [], []
+                    [], [], [], [], [], [], [], [], [],
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
@@ -317,6 +454,7 @@ nextflow_process {
                     [], // hotspots: absent
                     file("${projectDir}/modules/local/lrsomaticreport/tests/hmf/dna/variants/ActionableCodingPanel.38.bed", checkIfExists: true)
                 ]
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
@@ -346,7 +484,9 @@ nextflow_process {
                 input[0] = [
                     [ id:'test', paired_data: null, sex: 'male' ],
                     file("${projectDir}/modules/local/lrsomaticreport/tests/test_SOMATIC_VEP.vcf.gz", checkIfExists: true),
-                    [], [], [], [], [], [], [], []
+                    [], [], [], [], [], [], [], [],
+                    [], // tumor_reads
+                    []  // normal_reads
                 ]
                 input[1] = file("${projectDir}/assets/gene_lists", checkIfExists: true)
                 input[2] = [] // gene_panels
@@ -357,6 +497,7 @@ nextflow_process {
                     file("${projectDir}/modules/local/lrsomaticreport/tests/hmf/dna/variants/KnownHotspots.somatic.38.vcf.gz", checkIfExists: true),
                     []
                 ]
+                input[4] = [ [], [] ] // reference: read views off
                 """
             }
         }
