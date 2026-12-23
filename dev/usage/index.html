@@ -3350,6 +3350,11 @@ through <code>ext.args</code> of <code>LRSOMATICREPORT</code> in a custom config
 replaces the pipeline's own, which carries the <code>--gene-panel</code> arguments built from
 <code>--report_gene_panel</code>, so add those back yourself (<code>--gene-panel &lt;name&gt;</code> per builtin panel,
 <code>--gene-panel gene_panels/&lt;file&gt;</code> per panel file) if you use both.</p>
+<p>The report task stages the complete tumour and normal alignments, although it reads only small
+windows of them. On a shared filesystem they are symlinks and cost nothing. On an object-storage
+executor without Fusion (AWS Batch, Google Batch, Azure Batch), Nextflow copies each whole BAM/CRAM
+onto the task's disk, which for a whole-genome long-read pair is often more than 100 GB. There, give
+<code>LRSOMATICREPORT</code> enough disk in a custom config, or run with <code>--skip_report_read_views</code>.</p>
 <h4 id="wakhan-options">WAKHAN Options<a class="headerlink" href="#wakhan-options" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
